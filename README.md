@@ -1,10 +1,18 @@
 # SRAY WP Cloner
 
-Professional WordPress migration and cloning solution with modular architecture.
+[![License: GPL v2 or later](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
 
-## 🚀 Features
+Professional WordPress migration and cloning solution with modular architecture. SRAY WP Cloner facilita la migración y clonación de sitios WordPress con un enfoque modular y seguro.
 
-### ✅ Implemented
+## 🚀 Características Principales
+
+- **Migración Completa**: Copia completa de bases de datos y archivos
+- **Interfaz Intuitiva**: Fácil de usar con indicadores de progreso claros
+- **Seguro**: Validación de datos y protección contra CSRF
+- **Modular**: Fácil de extender con nuevos módulos
+- **Rendimiento Optimizado**: Procesamiento por lotes para grandes sitios
+
+### ✅ Características Implementadas
 - **Modular Architecture**: Clean, scalable, and maintainable code structure
 - **Database Export**: Full database export with compression support
 - **Database Import**: Complete import with URL replacement and data validation
@@ -57,7 +65,7 @@ sray-wp-cloner/
 1. **Clone the repository** into your WordPress plugins directory:
    ```bash
    cd wp-content/plugins/
-   git clone https://github.com/yourusername/sray-wp-cloner.git
+   git clone https://github.com/gabit035/sray-wp-cloner.git
    ```
 
 2. **Install dependencies** using Composer:
@@ -148,20 +156,24 @@ GPL v2 or later
 
 ## 👤 Author
 
-Your Name - [your@email.com](mailto:your@email.com)
+Gabriel - [gabit.035@gmail.com](mailto:gabit.035@gmail.com)
 
-## 🤝 Contributing
+## 🤝 Contribuyendo
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+¡Las contribuciones son bienvenidas! Para contribuir al proyecto:
 
-## 📚 Documentation
+1. Haz un fork del repositorio
+2. Crea una rama para tu característica (`git checkout -b feature/nueva-funcionalidad`)
+3. Haz commit de tus cambios (`git commit -am 'Añadir nueva funcionalidad'`)
+4. Sube los cambios a tu rama (`git push origin feature/nueva-funcionalidad`)
+5. Abre un Pull Request
 
-For detailed documentation, visit [docs.yourwebsite.com](https://docs.yourwebsite.com)
+## 📚 Documentación
 
-## 💬 Support
+Para documentación detallada, consulta los archivos en el directorio `/docs` o revisa la documentación en línea en [GitHub Wiki](https://github.com/gabit035/sray-wp-cloner/wiki).
 
-For support, email [support@yourwebsite.com](mailto:support@yourwebsite.com) or open an issue on GitHub.
+## 💬 Soporte
+
+Para soporte, puedes:
+- Abrir un [issue en GitHub](https://github.com/gabit035/sray-wp-cloner/issues)
+- Enviar un correo a [gabit.035@gmail.com](mailto:gabit.035@gmail.com)
