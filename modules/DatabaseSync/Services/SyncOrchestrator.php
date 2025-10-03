@@ -116,16 +116,32 @@ class SyncOrchestrator {
      * @param array $params Parámetros
      */
     private function initializeProgress(string $syncId, array $params): void {
+        $direction = $params['direction'] === 'push' ? '⬆️ PUSH' : '⬇️ PULL';
+        $tableCount = count($params['tables']);
+        
         $this->progressTracker->start($syncId, [
-            'total_tables' => count($params['tables']),
+            'total_tables' => $tableCount,
             'direction' => $params['direction'],
             'connection_id' => $params['connection_id'],
         ]);
         
-        $this->progressTracker->addLog($syncId, 'info', 'Synchronization started');
+        $this->progressTracker->addLog($syncId, 'info', '🚀 ========================================');
+        $this->progressTracker->addLog($syncId, 'info', sprintf(
+            '🚀 INICIANDO SINCRONIZACIÓN %s',
+            $direction
+        ));
+        $this->progressTracker->addLog($syncId, 'info', '🚀 ========================================');
+        
+        $this->progressTracker->addLog($syncId, 'info', sprintf(
+            '📋 Configuración: %d tablas | Backup: %s | URLs: %s',
+            $tableCount,
+            !empty($params['backup_first']) ? 'Sí' : 'No',
+            !empty($params['update_urls']) ? 'Actualizar' : 'No actualizar'
+        ));
+        
         $this->logger->info("Starting sync {$syncId}", [
             'direction' => $params['direction'],
-            'tables' => count($params['tables']),
+            'tables' => $tableCount,
         ]);
     }
     
@@ -231,14 +247,39 @@ class SyncOrchestrator {
      * Paso: Verificar conexión
      */
     private function stepVerifyConnection(string $syncId, array $params) {
+        $this->progressTracker->addLog($syncId, 'info', '🔌 Verificando conexión con sitio remoto...');
+        
         $connManager = $this->container->get('remote.connection_manager');
+        
+        // Obtener información de la conexión
+        $connection = $connManager->get($params['connection_id'], true);
+        if ($connection) {
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '🌐 Conectando a: %s',
+                $connection['url'] ?? 'URL desconocida'
+            ));
+        }
+        
         $result = $connManager->testConnection($params['connection_id']);
         
         if (!$result['success']) {
+            $this->progressTracker->addLog($syncId, 'error', '❌ Fallo en la verificación de conexión');
             return new WP_Error('connection_failed', 'Remote connection test failed');
         }
         
-        $this->progressTracker->addLog($syncId, 'success', 'Connection verified');
+        $this->progressTracker->addLog($syncId, 'success', '✅ Conexión verificada correctamente');
+        
+        // Log de información adicional si está disponible
+        if (isset($result['remote_info'])) {
+            $info = $result['remote_info'];
+            if (isset($info['wp_version'])) {
+                $this->progressTracker->addLog($syncId, 'info', sprintf(
+                    '  ℹ️ WordPress remoto: v%s',
+                    $info['wp_version']
+                ));
+            }
+        }
+        
         return true;
     }
     
@@ -247,9 +288,11 @@ class SyncOrchestrator {
      */
     private function stepCreateBackup(string $syncId, array $params) {
         if (empty($params['backup_first'])) {
-            $this->progressTracker->addLog($syncId, 'info', 'Backup skipped (disabled)');
+            $this->progressTracker->addLog($syncId, 'info', '⏩ Backup deshabilitado - continuando sin backup');
             return true;
         }
+        
+        $this->progressTracker->addLog($syncId, 'info', '📦 Iniciando creación de backup de seguridad...');
         
         try {
             $exporter = $this->container->get('database_sync.exporter');
@@ -259,10 +302,15 @@ class SyncOrchestrator {
                 'compress' => true,
             ];
             
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '🔍 Analizando %d tablas para backup...',
+                count($params['tables'])
+            ));
+            
             $result = $exporter->export($backupOptions);
             
             if (!$result['success']) {
-                $this->progressTracker->addLog($syncId, 'warning', 'Backup creation failed, continuing anyway');
+                $this->progressTracker->addLog($syncId, 'warning', '⚠️ No se pudo crear el backup - continuando de todos modos');
                 $this->logger->warning('Backup failed but continuing with sync');
                 return true; // No fallar la sincronización por un backup fallido
             }
@@ -272,15 +320,21 @@ class SyncOrchestrator {
             set_transient('sray_wpc_last_backup', $result['file_path'], DAY_IN_SECONDS);
             
             $this->progressTracker->addLog($syncId, 'success', sprintf(
-                'Backup created: %s',
-                $result['file_size']
+                '✅ Backup creado exitosamente: %s (%d tablas)',
+                $result['file_size'],
+                $result['tables_exported'] ?? count($params['tables'])
+            ));
+            
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '💾 Archivo guardado en: %s',
+                basename($result['file_path'])
             ));
             
             $this->logger->info('Backup created successfully', ['file' => $result['file_path']]);
             return true;
             
         } catch (\Exception $e) {
-            $this->progressTracker->addLog($syncId, 'warning', 'Backup failed: ' . $e->getMessage());
+            $this->progressTracker->addLog($syncId, 'warning', '⚠️ Error al crear backup: ' . $e->getMessage());
             $this->logger->warning('Backup exception but continuing', ['error' => $e->getMessage()]);
             return true; // No fallar la sincronización
         }
@@ -294,7 +348,38 @@ class SyncOrchestrator {
             'tables' => count($params['tables'])
         ]);
         
+        $this->progressTracker->addLog($syncId, 'info', '📤 Iniciando exportación de base de datos local...');
+        
         try {
+            global $wpdb;
+            
+            // Calcular tamaño estimado de las tablas
+            $totalSize = 0;
+            $tableCount = count($params['tables']);
+            
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '🔍 Analizando %d tablas seleccionadas...',
+                $tableCount
+            ));
+            
+            // Log de cada tabla a exportar
+            foreach ($params['tables'] as $index => $table) {
+                $rowCount = $wpdb->get_var("SELECT COUNT(*) FROM `{$table}`");
+                $this->progressTracker->addLog($syncId, 'info', sprintf(
+                    '  📊 Tabla %d/%d: %s (%s filas)',
+                    $index + 1,
+                    $tableCount,
+                    $table,
+                    number_format($rowCount)
+                ));
+                
+                // Actualizar progreso de forma granular
+                $subProgress = 40 + (($index + 1) / $tableCount) * 15; // 40-55%
+                $this->progressTracker->setProgress($syncId, $subProgress, 'Exportando ' . $table);
+                
+                usleep(50000); // Pausa breve para visualización
+            }
+            
             $exporter = $this->container->get('database_sync.exporter');
             
             $exportOptions = [
@@ -304,6 +389,8 @@ class SyncOrchestrator {
                 'exclude_transients' => true,
                 'exclude_cache' => true,
             ];
+            
+            $this->progressTracker->addLog($syncId, 'info', '⚙️ Generando archivo SQL comprimido...');
             
             $result = $exporter->export($exportOptions);
             
@@ -316,9 +403,14 @@ class SyncOrchestrator {
             $this->progressTracker->setMetadata($syncId, 'export_size', $result['file_size']);
             
             $this->progressTracker->addLog($syncId, 'success', sprintf(
-                'Local database exported: %d tables, %s',
-                $result['tables_exported'],
-                $result['file_size']
+                '✅ Exportación completada: %d tablas, %s',
+                $result['tables_exported'] ?? $tableCount,
+                $result['file_size'] ?? 'tamaño desconocido'
+            ));
+            
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '📦 Archivo generado: %s',
+                basename($result['file_path'])
             ));
             
             return $result;
@@ -335,6 +427,8 @@ class SyncOrchestrator {
     private function stepSendToRemote(string $syncId, array $params) {
         $this->logger->info('Sending data to remote site');
         
+        $this->progressTracker->addLog($syncId, 'info', '🌐 Preparando envío al sitio remoto...');
+        
         try {
             // Obtener archivo exportado
             $metadata = $this->progressTracker->getMetadata($syncId);
@@ -343,6 +437,13 @@ class SyncOrchestrator {
             if (!$exportFile || !file_exists($exportFile)) {
                 return new WP_Error('send_failed', 'Export file not found');
             }
+            
+            $fileSize = size_format(filesize($exportFile));
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '📦 Archivo a enviar: %s (%s)',
+                basename($exportFile),
+                $fileSize
+            ));
             
             // Obtener el SyncService del módulo RemoteConnection
             // Intentar obtenerlo del container
@@ -365,6 +466,8 @@ class SyncOrchestrator {
                 $syncService = $this->container->get('remote.sync_service');
             }
             
+            $this->progressTracker->addLog($syncId, 'info', '⬆️ Subiendo archivo al servidor remoto...');
+            
             // Enviar archivo al remoto
             $result = $syncService->sendDatabaseToRemote(
                 $params['connection_id'],
@@ -379,9 +482,14 @@ class SyncOrchestrator {
             if (!empty($result['remote_file'])) {
                 $this->progressTracker->setMetadata($syncId, 'remote_file_id', $result['remote_file']);
                 $this->logger->info('Remote file_id saved', ['file_id' => $result['remote_file']]);
+                
+                $this->progressTracker->addLog($syncId, 'success', sprintf(
+                    '✅ Archivo enviado correctamente (ID: %s)',
+                    substr($result['remote_file'], 0, 12) . '...'
+                ));
             }
             
-            $this->progressTracker->addLog($syncId, 'success', 'Data sent to remote successfully');
+            $this->progressTracker->addLog($syncId, 'info', '✨ Transferencia completada - archivo listo en servidor remoto');
             return $result;
             
         } catch (\Exception $e) {
@@ -396,6 +504,8 @@ class SyncOrchestrator {
     private function stepImportOnRemote(string $syncId, array $params) {
         $this->logger->info('Importing on remote site');
         
+        $this->progressTracker->addLog($syncId, 'info', '💾 Iniciando importación en sitio remoto...');
+        
         try {
             // Obtener el file_id del paso anterior
             $metadata = $this->progressTracker->getMetadata($syncId);
@@ -405,6 +515,11 @@ class SyncOrchestrator {
                 $this->logger->error('Remote file_id not found in metadata');
                 return new WP_Error('import_failed', 'Remote file ID not found. File may not have been uploaded correctly.');
             }
+            
+            $this->progressTracker->addLog($syncId, 'info', sprintf(
+                '🔑 Referencia del archivo: %s',
+                substr($fileId, 0, 12) . '...'
+            ));
             
             $this->logger->info('Using remote file_id', ['file_id' => $fileId]);
             
@@ -421,6 +536,8 @@ class SyncOrchestrator {
             $connection = $connManager->get($params['connection_id'], true);
             $remoteUrl = $connection ? rtrim($connection['url'], '/') : '';
             
+            $this->progressTracker->addLog($syncId, 'info', '📥 Solicitando importación al servidor remoto...');
+            
             // Solicitar importación en el sitio remoto CON el file_id
             $result = $syncService->triggerRemoteImport(
                 $params['connection_id'],
@@ -436,7 +553,23 @@ class SyncOrchestrator {
                 return $result;
             }
             
-            $this->progressTracker->addLog($syncId, 'success', 'Imported on remote site successfully');
+            if (!empty($params['update_urls'])) {
+                $this->progressTracker->addLog($syncId, 'info', sprintf(
+                    '🔄 Actualizando URLs: %s → %s',
+                    get_site_url(),
+                    $remoteUrl
+                ));
+            }
+            
+            $this->progressTracker->addLog($syncId, 'success', '✅ Base de datos importada exitosamente en sitio remoto');
+            
+            if (isset($result['tables_imported'])) {
+                $this->progressTracker->addLog($syncId, 'info', sprintf(
+                    '📊 Tablas procesadas: %d',
+                    $result['tables_imported']
+                ));
+            }
+            
             return $result;
             
         } catch (\Exception $e) {

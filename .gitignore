@@ -48,4 +48,8 @@ yarn.lock
 *.tmp
 *.bak
 *.swp
+
+# Database exports
+/storage/exports/*
+!/storage/exports/.gitkeep
 *~

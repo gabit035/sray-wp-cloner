@@ -31,12 +31,17 @@ class ProgressTracker {
             'sync_id' => $syncId,
             'status' => 'initializing',
             'progress' => 0,
+            'progress_smooth' => 0, // Para animación suave
             'current_step' => '',
+            'current_substep' => '',
             'total_tables' => $config['total_tables'] ?? 0,
             'processed_tables' => 0,
             'logs' => [],
+            'new_logs' => [], // Logs nuevos desde última consulta
             'started_at' => time(),
             'updated_at' => time(),
+            'elapsed_time' => 0,
+            'estimated_remaining' => 0,
         ];
         
         return set_transient(
@@ -75,10 +80,25 @@ class ProgressTracker {
      * Obtener estado actual
      * 
      * @param string $syncId ID de sincronización
+     * @param bool $clearNewLogs Limpiar logs nuevos después de obtenerlos
      * @return array|false
      */
-    public function get(string $syncId) {
-        return get_transient($this->getTransientKey($syncId));
+    public function get(string $syncId, bool $clearNewLogs = false) {
+        $data = get_transient($this->getTransientKey($syncId));
+        
+        if ($clearNewLogs && $data) {
+            // Guardar los new_logs antes de limpiarlos
+            $newLogs = $data['new_logs'] ?? [];
+            
+            // Limpiar new_logs
+            $data['new_logs'] = [];
+            $this->update($syncId, ['new_logs' => []]);
+            
+            // Retornar con los logs que había
+            $data['new_logs'] = $newLogs;
+        }
+        
+        return $data;
     }
     
     /**
@@ -96,18 +116,36 @@ class ProgressTracker {
             return false;
         }
         
-        $data['logs'][] = [
+        $logEntry = [
             'time' => time(),
-            'level' => strtoupper($level),
+            'timestamp' => date('H:i:s'),
+            'level' => $level, // Mantener minúsculas para CSS
             'message' => $message,
         ];
         
-        // Mantener solo los últimos 50 logs
-        if (count($data['logs']) > 50) {
-            $data['logs'] = array_slice($data['logs'], -50);
+        // Agregar a logs completos
+        $data['logs'][] = $logEntry;
+        
+        // Agregar a nuevos logs (para polling)
+        if (!isset($data['new_logs'])) {
+            $data['new_logs'] = [];
+        }
+        $data['new_logs'][] = $logEntry;
+        
+        // Mantener solo los últimos 100 logs en total
+        if (count($data['logs']) > 100) {
+            $data['logs'] = array_slice($data['logs'], -100);
         }
         
-        return $this->update($syncId, ['logs' => $data['logs']]);
+        // Mantener solo los últimos 20 logs nuevos
+        if (count($data['new_logs']) > 20) {
+            $data['new_logs'] = array_slice($data['new_logs'], -20);
+        }
+        
+        return $this->update($syncId, [
+            'logs' => $data['logs'],
+            'new_logs' => $data['new_logs']
+        ]);
     }
     
     /**
@@ -116,16 +154,40 @@ class ProgressTracker {
      * @param string $syncId ID de sincronización
      * @param int $progress Porcentaje (0-100)
      * @param string $currentStep Paso actual
+     * @param string $subStep Sub-paso actual (opcional)
      * @return bool
      */
-    public function setProgress(string $syncId, int $progress, string $currentStep = ''): bool {
+    public function setProgress(string $syncId, int $progress, string $currentStep = '', string $subStep = ''): bool {
+        $data = $this->get($syncId);
+        if (!$data) {
+            return false;
+        }
+        
+        $progress = min(100, max(0, $progress));
+        
+        // Calcular tiempo transcurrido
+        $elapsed = time() - ($data['started_at'] ?? time());
+        
+        // Estimar tiempo restante
+        $estimated = 0;
+        if ($progress > 0 && $progress < 100) {
+            $estimated = ($elapsed / $progress) * (100 - $progress);
+        }
+        
         $updates = [
-            'progress' => min(100, max(0, $progress)),
+            'progress' => $progress,
+            'progress_smooth' => $progress, // Para animación en frontend
             'status' => $progress >= 100 ? 'completed' : 'running',
+            'elapsed_time' => $elapsed,
+            'estimated_remaining' => round($estimated),
         ];
         
         if ($currentStep) {
             $updates['current_step'] = $currentStep;
+        }
+        
+        if ($subStep) {
+            $updates['current_substep'] = $subStep;
         }
         
         return $this->update($syncId, $updates);

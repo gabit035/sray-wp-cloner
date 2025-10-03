@@ -117,12 +117,24 @@ class SyncAjaxHandler {
             wp_send_json_error('Sync ID is required', 400);
         }
         
-        // Obtener estado
-        $status = $this->orchestrator->getStatus($syncId);
+        // Obtener ProgressTracker directamente para tener más control
+        $progressTracker = $this->container->get('database_sync.progress_tracker');
+        
+        // Obtener estado con clearNewLogs=true para obtener solo logs nuevos
+        $status = $progressTracker->get($syncId, true);
         
         if (!$status) {
             wp_send_json_error('Sync not found', 404);
         }
+        
+        // Asegurar que new_logs siempre sea un array (incluso vacío)
+        if (!isset($status['new_logs'])) {
+            $status['new_logs'] = [];
+        }
+        
+        // Formatear tiempos para ser más legibles
+        $status['elapsed_time_formatted'] = $this->formatTime($status['elapsed_time'] ?? 0);
+        $status['estimated_remaining_formatted'] = $this->formatTime($status['estimated_remaining'] ?? 0);
         
         wp_send_json_success($status);
     }
@@ -207,5 +219,25 @@ class SyncAjaxHandler {
         }
         
         return $params;
+    }
+    
+    /**
+     * Formatear segundos a tiempo legible
+     * 
+     * @param int $seconds Segundos
+     * @return string
+     */
+    private function formatTime(int $seconds): string {
+        if ($seconds < 60) {
+            return $seconds . 's';
+        } else if ($seconds < 3600) {
+            $minutes = floor($seconds / 60);
+            $secs = $seconds % 60;
+            return $minutes . 'm ' . $secs . 's';
+        } else {
+            $hours = floor($seconds / 3600);
+            $minutes = floor(($seconds % 3600) / 60);
+            return $hours . 'h ' . $minutes . 'm';
+        }
     }
 }

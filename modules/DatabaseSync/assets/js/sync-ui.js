@@ -51,14 +51,49 @@ class SyncUIManager {
      * 
      * @param {number} percentage - Porcentaje de progreso (0-100)
      * @param {string} text - Texto descriptivo del progreso
+     * @param {Object} options - Opciones adicionales
      */
-    updateProgress(percentage, text = '') {
+    updateProgress(percentage, text = '', options = {}) {
+        const {
+            animate = true,
+            duration = 300,
+            elapsedTime = null,
+            estimatedTime = null
+        } = options;
+
         if (this.elements.progressBar) {
+            // Transición suave
+            this.elements.progressBar.style.transition = animate ? `width ${duration}ms ease-out` : 'none';
             this.elements.progressBar.style.width = `${percentage}%`;
+            
+            // Cambiar color según progreso
+            if (percentage < 30) {
+                this.elements.progressBar.style.background = 'linear-gradient(90deg, #0073aa 0%, #005a87 100%)';
+            } else if (percentage < 70) {
+                this.elements.progressBar.style.background = 'linear-gradient(90deg, #0073aa 0%, #0096dd 100%)';
+            } else {
+                this.elements.progressBar.style.background = 'linear-gradient(90deg, #0073aa 0%, #00a32a 100%)';
+            }
         }
 
         if (this.elements.progressText) {
-            this.elements.progressText.textContent = text || `${percentage}%`;
+            let displayText = text || `${percentage}%`;
+            
+            // Agregar tiempo transcurrido/estimado si está disponible
+            if (elapsedTime !== null || estimatedTime !== null) {
+                const timeInfo = [];
+                if (elapsedTime !== null) {
+                    timeInfo.push(`⏱️ ${this._formatTime(elapsedTime)}`);
+                }
+                if (estimatedTime !== null && estimatedTime > 0) {
+                    timeInfo.push(`🕒 ${this._formatTime(estimatedTime)} restante`);
+                }
+                if (timeInfo.length > 0) {
+                    displayText += ` | ${timeInfo.join(' | ')}`;
+                }
+            }
+            
+            this.elements.progressText.textContent = displayText;
         }
     }
 
@@ -135,11 +170,25 @@ class SyncUIManager {
             <span class="log-icon">${icon}</span>
             <span class="log-message">${this._escapeHtml(logEntry.message)}</span>
         `;
+        
+        // Animación de entrada suave
+        logDiv.style.opacity = '0';
+        logDiv.style.transform = 'translateX(-10px)';
 
         this.elements.logContainer.appendChild(logDiv);
         
-        // Auto-scroll al final
-        this.elements.logContainer.scrollTop = this.elements.logContainer.scrollHeight;
+        // Trigger animation
+        setTimeout(() => {
+            logDiv.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+            logDiv.style.opacity = '1';
+            logDiv.style.transform = 'translateX(0)';
+        }, 10);
+        
+        // Auto-scroll al final con smooth scroll
+        this.elements.logContainer.scrollTo({
+            top: this.elements.logContainer.scrollHeight,
+            behavior: 'smooth'
+        });
 
         // Limitar a 100 entradas para evitar problemas de rendimiento
         this._limitLogEntries(100);
@@ -269,6 +318,27 @@ class SyncUIManager {
         this.showStartButton(true);
         this.showCancelButton(false);
         this.setButtonsDisabled(false);
+    }
+    
+    /**
+     * Formatea segundos a tiempo legible
+     * 
+     * @private
+     * @param {number} seconds - Segundos
+     * @returns {string}
+     */
+    _formatTime(seconds) {
+        if (seconds < 60) {
+            return `${Math.round(seconds)}s`;
+        } else if (seconds < 3600) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = Math.round(seconds % 60);
+            return `${minutes}m ${secs}s`;
+        } else {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            return `${hours}h ${minutes}m`;
+        }
     }
 }
 

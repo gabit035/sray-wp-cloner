@@ -256,20 +256,35 @@ class SyncWizard {
      * @param {Object} status - Estado recibido del servidor
      */
     _updateFromStatus(status) {
-        // Actualizar progreso
+        // Actualizar progreso con información de tiempo
         if (typeof status.progress === 'number') {
             const progressText = status.current_step || `${status.progress}%`;
-            this.ui.updateProgress(status.progress, progressText);
+            
+            // Opciones adicionales para el progreso
+            const progressOptions = {
+                animate: true,
+                duration: 500,
+                elapsedTime: status.elapsed_time || null,
+                estimatedTime: status.estimated_remaining || null
+            };
+            
+            this.ui.updateProgress(status.progress, progressText, progressOptions);
         }
 
-        // Actualizar paso actual
+        // Actualizar paso actual y sub-paso
         if (status.current_step) {
-            this.ui.updateCurrentStep(status.current_step);
+            let stepText = status.current_step;
+            if (status.current_substep) {
+                stepText += ` - ${status.current_substep}`;
+            }
+            this.ui.updateCurrentStep(stepText);
         }
 
-        // Actualizar logs nuevos
+        // Actualizar logs nuevos (solo los que no hemos visto)
         if (Array.isArray(status.new_logs) && status.new_logs.length > 0) {
-            this.ui.addLogs(status.new_logs);
+            status.new_logs.forEach(log => {
+                this.ui.addLog(log);
+            });
         }
 
         // Actualizar estado general si cambió
