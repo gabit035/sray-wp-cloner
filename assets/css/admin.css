@@ -1,0 +1,408 @@
+/**
+ * SRAY WP Cloner - Admin Styles
+ * Estilos para la interfaz de administración del plugin
+ */
+
+/* Variables CSS para mantener consistencia */
+:root {
+    --sray-primary: #2271b1;
+    --sray-primary-hover: #135e96;
+    --sray-success: #00a32a;
+    --sray-warning: #dba617;
+    --sray-error: #d63638;
+    --sray-border: #c3c4c7;
+    --sray-bg-light: #f6f7f7;
+    --sray-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+/* Contenedor principal */
+.sray-wpc-admin-wrap {
+    max-width: 1200px;
+    margin: 20px auto;
+}
+
+/* Header del plugin */
+.sray-wpc-header {
+    background: white;
+    border: 1px solid var(--sray-border);
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--sray-shadow);
+}
+
+.sray-wpc-header h1 {
+    margin: 0 0 10px 0;
+    color: var(--sray-primary);
+}
+
+.sray-wpc-header .description {
+    color: #646970;
+    font-size: 14px;
+}
+
+/* Tarjetas de contenido */
+.sray-wpc-card {
+    background: white;
+    border: 1px solid var(--sray-border);
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--sray-shadow);
+}
+
+.sray-wpc-card h2 {
+    margin-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--sray-border);
+}
+
+/* Grid de módulos */
+.sray-wpc-modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.sray-wpc-module-card {
+    background: white;
+    border: 1px solid var(--sray-border);
+    border-radius: 4px;
+    padding: 15px;
+    transition: all 0.3s ease;
+}
+
+.sray-wpc-module-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    transform: translateY(-2px);
+}
+
+.sray-wpc-module-card.active {
+    border-color: var(--sray-success);
+}
+
+.sray-wpc-module-card h3 {
+    margin: 0 0 10px 0;
+    color: var(--sray-primary);
+}
+
+.sray-wpc-module-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.sray-wpc-module-status.active {
+    background: #d1f4d1;
+    color: var(--sray-success);
+}
+
+.sray-wpc-module-status.inactive {
+    background: #f0f0f1;
+    color: #646970;
+}
+
+/* Tablas */
+.sray-wpc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.sray-wpc-table thead {
+    background: var(--sray-bg-light);
+}
+
+.sray-wpc-table th,
+.sray-wpc-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--sray-border);
+}
+
+.sray-wpc-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+/* Botones */
+.sray-wpc-btn {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid var(--sray-primary);
+    background: var(--sray-primary);
+    color: white;
+    border-radius: 3px;
+    text-decoration: none;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.sray-wpc-btn:hover {
+    background: var(--sray-primary-hover);
+    border-color: var(--sray-primary-hover);
+    color: white;
+}
+
+.sray-wpc-btn.secondary {
+    background: white;
+    color: var(--sray-primary);
+}
+
+.sray-wpc-btn.secondary:hover {
+    background: var(--sray-bg-light);
+}
+
+.sray-wpc-btn.success {
+    background: var(--sray-success);
+    border-color: var(--sray-success);
+}
+
+.sray-wpc-btn.danger {
+    background: var(--sray-error);
+    border-color: var(--sray-error);
+}
+
+/* Progress Bar */
+.sray-wpc-progress {
+    width: 100%;
+    height: 30px;
+    background: var(--sray-bg-light);
+    border-radius: 15px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+
+.sray-wpc-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--sray-primary), #4b94d8);
+    border-radius: 15px;
+    transition: width 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* Tabs */
+.sray-wpc-tabs {
+    border-bottom: 2px solid var(--sray-border);
+    margin-bottom: 20px;
+}
+
+.sray-wpc-tabs ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+}
+
+.sray-wpc-tabs li {
+    margin: 0;
+}
+
+.sray-wpc-tabs a {
+    display: block;
+    padding: 10px 20px;
+    text-decoration: none;
+    color: #646970;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.sray-wpc-tabs a:hover {
+    color: var(--sray-primary);
+}
+
+.sray-wpc-tabs a.active {
+    color: var(--sray-primary);
+    border-bottom-color: var(--sray-primary);
+}
+
+/* Alerts */
+.sray-wpc-alert {
+    padding: 15px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-alert.info {
+    background: #e5f5fa;
+    border-left: 4px solid #00a0d2;
+    color: #00a0d2;
+}
+
+.sray-wpc-alert.success {
+    background: #d1f4d1;
+    border-left: 4px solid var(--sray-success);
+    color: var(--sray-success);
+}
+
+.sray-wpc-alert.warning {
+    background: #fff3cd;
+    border-left: 4px solid var(--sray-warning);
+    color: #856404;
+}
+
+.sray-wpc-alert.error {
+    background: #fce4e4;
+    border-left: 4px solid var(--sray-error);
+    color: var(--sray-error);
+}
+
+/* Loading Spinner */
+.sray-wpc-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(0,0,0,0.1);
+    border-top-color: var(--sray-primary);
+    border-radius: 50%;
+    animation: sray-spin 0.8s linear infinite;
+}
+
+@keyframes sray-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Import Form Styles */
+.sray-wpc-import-form {
+    position: relative;
+    min-height: 200px;
+}
+
+.sray-wpc-import-form.drag-over {
+    background: #e8f5e9;
+    border: 2px dashed var(--sray-success);
+    border-radius: 5px;
+}
+
+.sray-wpc-import-form.drag-over::before {
+    content: "Drop your SQL file here";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+    color: var(--sray-success);
+    font-weight: bold;
+    z-index: 10;
+}
+
+/* Import Progress Overlay */
+.sray-wpc-import-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sray-wpc-import-progress {
+    background: white;
+    padding: 30px;
+    border-radius: 5px;
+    min-width: 400px;
+    text-align: center;
+}
+
+.sray-wpc-import-progress h3 {
+    margin-top: 0;
+    color: var(--sray-primary);
+}
+
+.sray-wpc-import-progress .sray-wpc-progress {
+    margin: 20px 0;
+}
+
+.sray-wpc-import-progress .description {
+    color: #666;
+    font-style: italic;
+}
+
+/* File Info Box */
+#file-info {
+    background: #f0f8ff;
+    border-left: 4px solid var(--sray-primary);
+    padding: 12px;
+    margin: 15px 0;
+    border-radius: 3px;
+}
+
+#file-info strong {
+    color: var(--sray-primary);
+}
+
+/* URL Replacement Fields */
+.url-replacement-section {
+    background: var(--sray-bg-light);
+    padding: 15px;
+    border-radius: 4px;
+    margin: 15px 0;
+}
+
+#url-fields {
+    transition: all 0.3s ease;
+}
+
+#url-fields input[readonly] {
+    cursor: not-allowed;
+}
+
+/* Enhanced Buttons */
+.sray-wpc-btn.danger {
+    background: var(--sray-error);
+    border-color: var(--sray-error);
+}
+
+.sray-wpc-btn.danger:hover {
+    background: #b32d2e;
+    border-color: #b32d2e;
+}
+
+/* Badge Styles */
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 11px;
+    background: #ddd;
+    border-radius: 3px;
+    margin-left: 5px;
+}
+
+.badge.export {
+    background: #cce5ff;
+    color: #004085;
+}
+
+.badge.import {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sray-wpc-modules-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .sray-wpc-tabs ul {
+        flex-direction: column;
+    }
+    
+    .sray-wpc-import-progress {
+        min-width: 90%;
+        margin: 0 5%;
+    }
+}

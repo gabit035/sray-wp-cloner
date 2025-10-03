@@ -1,0 +1,626 @@
+/**
+ * Database Sync - Wizard Styles
+ * 
+ * Estilos modernos y limpios para el wizard de sincronización.
+ * Diseño modular, accesible y responsive.
+ * 
+ * @package SRayWPCloner
+ * @subpackage DatabaseSync
+ * @since 1.0.0
+ */
+
+/* ==========================================================================
+   Container Principal
+   ========================================================================== */
+
+#sync-wizard-container {
+    max-width: 900px;
+    margin: 20px 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
+}
+
+/* ==========================================================================
+   Selector de Conexión
+   ========================================================================== */
+
+.sync-connection-selector {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.sync-connection-selector label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #23282d;
+}
+
+.sync-connection-selector select {
+    width: 100%;
+    max-width: 400px;
+    padding: 8px 12px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+/* ==========================================================================
+   Barra de Progreso
+   ========================================================================== */
+
+.sync-progress-container {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.sync-progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.sync-status-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.sync-progress-text {
+    font-size: 14px;
+    color: #646970;
+    font-weight: 500;
+}
+
+.sync-progress-bar {
+    width: 100%;
+    height: 24px;
+    background: #f0f0f1;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 12px;
+}
+
+.sync-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0073aa, #00a0d2);
+    border-radius: 12px;
+    transition: width 0.3s ease;
+    position: relative;
+}
+
+.sync-progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent
+    );
+    animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.sync-current-step {
+    font-size: 13px;
+    color: #646970;
+    font-style: italic;
+    min-height: 18px;
+}
+
+/* ==========================================================================
+   Estados de Sincronización
+   ========================================================================== */
+
+.status-idle .status-icon { color: #646970; }
+.status-running .status-icon { 
+    color: #00a0d2;
+    animation: spin 2s linear infinite;
+}
+.status-completed .status-icon { color: #00a32a; }
+.status-error .status-icon { color: #d63638; }
+.status-cancelled .status-icon { color: #f0b849; }
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Actualizar barra según estado */
+[data-status="completed"] .sync-progress-fill {
+    background: linear-gradient(90deg, #00a32a, #00ba37);
+}
+
+[data-status="error"] .sync-progress-fill {
+    background: linear-gradient(90deg, #d63638, #f86368);
+}
+
+[data-status="cancelled"] .sync-progress-fill {
+    background: linear-gradient(90deg, #f0b849, #f8c030);
+}
+
+/* ==========================================================================
+   Container de Logs
+   ========================================================================== */
+
+.sync-log-container {
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 4px;
+    padding: 16px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #d4d4d4;
+}
+
+.sync-log-container::-webkit-scrollbar {
+    width: 10px;
+}
+
+.sync-log-container::-webkit-scrollbar-track {
+    background: #2d2d2d;
+}
+
+.sync-log-container::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 5px;
+}
+
+.sync-log-container::-webkit-scrollbar-thumb:hover {
+    background: #666;
+}
+
+.sync-log-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 4px 0;
+}
+
+.log-time {
+    color: #808080;
+    font-size: 12px;
+    min-width: 70px;
+}
+
+.log-icon {
+    font-size: 14px;
+}
+
+.log-message {
+    flex: 1;
+    word-break: break-word;
+}
+
+/* Colores por nivel de log */
+.log-info .log-message { color: #4ec9b0; }
+.log-success .log-message { color: #4ec9b0; font-weight: 600; }
+.log-warning .log-message { color: #f0b849; }
+.log-error .log-message { color: #f48771; font-weight: 600; }
+.log-debug .log-message { color: #b0b0b0; font-style: italic; }
+
+/* ==========================================================================
+   Botones de Acción
+   ========================================================================== */
+
+.sync-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.sync-start-button,
+.sync-cancel-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.sync-start-button {
+    background: #2271b1;
+    color: #fff;
+}
+
+.sync-start-button:hover:not(:disabled) {
+    background: #135e96;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.sync-cancel-button {
+    background: #dcdcde;
+    color: #2c3338;
+    display: none;
+}
+
+.sync-cancel-button:hover:not(:disabled) {
+    background: #c3c4c7;
+}
+
+.sync-start-button:disabled,
+.sync-cancel-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Responsive Design
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .sync-progress-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .sync-actions {
+        flex-direction: column;
+    }
+
+    .sync-start-button,
+    .sync-cancel-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .sync-log-container {
+        max-height: 300px;
+        font-size: 12px;
+    }
+}
+
+/* ==========================================================================
+   Estados de Carga
+   ========================================================================== */
+
+.sync-loading {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #2271b1;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* ==========================================================================
+   Tabs de Navegación
+   ========================================================================== */
+
+.sray-wpc-tabs {
+    margin: 20px 0 0 0;
+    padding: 0;
+    border-bottom: 1px solid #c3c4c7;
+}
+
+.sray-wpc-tabs ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    gap: 2px;
+}
+
+.sray-wpc-tabs li {
+    margin: 0;
+    padding: 0;
+}
+
+.sray-wpc-tabs a {
+    display: inline-block;
+    padding: 12px 20px;
+    text-decoration: none;
+    color: #50575e;
+    font-weight: 500;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    transition: all 0.2s ease;
+    position: relative;
+    bottom: -1px;
+}
+
+.sray-wpc-tabs a:hover {
+    color: #2271b1;
+    background: #f6f7f7;
+}
+
+.sray-wpc-tabs a.active {
+    color: #2271b1;
+    background: #fff;
+    border-color: #c3c4c7;
+    border-bottom-color: #fff;
+    font-weight: 600;
+}
+
+.sray-wpc-tab-content {
+    background: #fff;
+    padding: 0;
+    margin: 0;
+}
+
+/* ==========================================================================
+   Tab de Importación
+   ========================================================================== */
+
+.sray-wpc-import-form {
+    max-width: 800px;
+}
+
+#file-info {
+    background: #f0f6fc;
+    border: 1px solid #b8daff;
+    border-radius: 4px;
+    padding: 12px;
+    margin: 15px 0;
+}
+
+#file-info strong {
+    color: #2c3338;
+    display: block;
+    margin-bottom: 4px;
+}
+
+#file-name {
+    color: #2271b1;
+    font-weight: 600;
+}
+
+#file-size {
+    color: #646970;
+    font-size: 13px;
+}
+
+.url-replacement-section {
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    margin: 15px 0;
+}
+
+#url-fields {
+    margin-top: 10px;
+}
+
+/* Spinner rotatorio para importación */
+@keyframes rotating {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.rotating {
+    animation: rotating 1s linear infinite;
+}
+
+/* Overlay de loading */
+#import-loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ==========================================================================
+   Cards y Alertas
+   ========================================================================== */
+
+.sray-wpc-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-card h2 {
+    margin-top: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #dcdcde;
+    font-size: 18px;
+    color: #1d2327;
+}
+
+.sray-wpc-card h3 {
+    margin-top: 24px;
+    margin-bottom: 12px;
+    font-size: 15px;
+    color: #1d2327;
+}
+
+.sray-wpc-alert {
+    padding: 12px 16px;
+    border-left: 4px solid;
+    border-radius: 0 4px 4px 0;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-alert.info {
+    background: #f0f6fc;
+    border-color: #2271b1;
+    color: #2c3338;
+}
+
+.sray-wpc-alert.warning {
+    background: #fcf9e8;
+    border-color: #dba617;
+    color: #2c3338;
+}
+
+.sray-wpc-alert.warning strong {
+    color: #8a6116;
+}
+
+/* ==========================================================================
+   Tablas
+   ========================================================================== */
+
+.sray-wpc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+}
+
+.sray-wpc-table thead {
+    background: #f6f7f7;
+}
+
+.sray-wpc-table th,
+.sray-wpc-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #dcdcde;
+}
+
+.sray-wpc-table th {
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.sray-wpc-table tbody tr:hover {
+    background: #f6f7f7;
+}
+
+.sray-wpc-table .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #2271b1;
+    color: #fff;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 8px;
+}
+
+.sray-wpc-table-count {
+    color: #646970;
+    font-size: 13px;
+    margin: 10px 0;
+}
+
+/* ==========================================================================
+   Botones
+   ========================================================================== */
+
+.sray-wpc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 1px solid;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.sray-wpc-btn:not(.secondary):not(.danger) {
+    background: #2271b1;
+    border-color: #2271b1;
+    color: #fff;
+}
+
+.sray-wpc-btn:not(.secondary):not(.danger):hover {
+    background: #135e96;
+    border-color: #135e96;
+}
+
+.sray-wpc-btn.secondary {
+    background: #f6f7f7;
+    border-color: #c3c4c7;
+    color: #2c3338;
+}
+
+.sray-wpc-btn.secondary:hover {
+    background: #dcdcde;
+    border-color: #a7aaad;
+}
+
+.sray-wpc-btn.danger {
+    background: #d63638;
+    border-color: #d63638;
+    color: #fff;
+}
+
+.sray-wpc-btn.danger:hover {
+    background: #b32d2e;
+    border-color: #b32d2e;
+}
+
+.sray-wpc-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Accesibilidad
+   ========================================================================== */
+
+.sync-status-text:focus,
+.sync-start-button:focus,
+.sync-cancel-button:focus {
+    outline: 2px solid #2271b1;
+    outline-offset: 2px;
+}
+
+/* Modo de alto contraste */
+@media (prefers-contrast: high) {
+    .sync-progress-fill {
+        background: #000;
+    }
+    
+    .sync-log-container {
+        background: #000;
+        border-color: #fff;
+    }
+}
+
+/* Movimiento reducido para accesibilidad */
+@media (prefers-reduced-motion: reduce) {
+    .sync-progress-fill,
+    .sync-start-button,
+    .sync-cancel-button,
+    .status-running .status-icon {
+        animation: none;
+        transition: none;
+    }
+}

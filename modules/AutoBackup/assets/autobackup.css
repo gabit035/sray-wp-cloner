@@ -1,0 +1,637 @@
+/**
+ * Auto Backup Module Styles
+ * Optimized for WordPress admin interface
+ */
+
+/* ==========================================================================
+   Status Banner
+   ========================================================================== */
+
+.sray-wpc-status-banner {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin: 20px 0;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.sray-wpc-status-banner .status-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 200px;
+}
+
+.sray-wpc-status-banner .status-item .dashicons {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    color: #2271b1;
+}
+
+.sray-wpc-status-banner .status-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sray-wpc-status-banner .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-badge.status-active {
+    background: #d1f4e0;
+    color: #1d8348;
+}
+
+.status-badge.status-inactive {
+    background: #ffeaa7;
+    color: #d68910;
+}
+
+.status-badge.status-ok {
+    background: #d1f4e0;
+    color: #1d8348;
+}
+
+.status-badge.status-missing,
+.status-badge.status-warning {
+    background: #ffeaa7;
+    color: #d68910;
+}
+
+.sray-wpc-status-banner .next-run {
+    font-size: 13px;
+    color: #666;
+}
+
+.sray-wpc-status-banner .count,
+.sray-wpc-status-banner .size {
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+}
+
+.sray-wpc-status-banner .status-actions {
+    margin-left: auto;
+}
+
+/* ==========================================================================
+   Backups List
+   ========================================================================== */
+
+.sray-wpc-backups-list .backups-filters {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    align-items: center;
+}
+
+.sray-wpc-backups-list .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sray-wpc-backups-list .filter-group label {
+    font-weight: 600;
+    margin: 0;
+}
+
+.sray-wpc-backups-list .no-backups {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border: 2px dashed #ddd;
+    border-radius: 8px;
+}
+
+.sray-wpc-backups-list .no-backups .dashicons {
+    font-size: 64px;
+    width: 64px;
+    height: 64px;
+    color: #ddd;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-backups-list .no-backups h3 {
+    margin: 10px 0;
+    color: #666;
+}
+
+.sray-wpc-backups-list .no-backups p {
+    color: #999;
+    margin-bottom: 20px;
+}
+
+/* Backups table */
+.sray-wpc-backups-list table .column-backup-id {
+    width: 250px;
+}
+
+.sray-wpc-backups-list table .column-type {
+    width: 100px;
+}
+
+.sray-wpc-backups-list table .column-date {
+    width: 150px;
+}
+
+.sray-wpc-backups-list table .column-size {
+    width: 120px;
+}
+
+.sray-wpc-backups-list table .column-content {
+    width: 200px;
+}
+
+.sray-wpc-backups-list table .column-status {
+    width: 100px;
+}
+
+.sray-wpc-backups-list table .column-actions {
+    width: 200px;
+}
+
+.sray-wpc-backups-list .backup-type {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.backup-type-manual {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+
+.backup-type-scheduled {
+    background: #f3e5f5;
+    color: #7b1fa2;
+}
+
+.sray-wpc-backups-list .backup-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.sray-wpc-backups-list .checksum {
+    font-family: monospace;
+    font-size: 11px;
+    color: #666;
+}
+
+/* ==========================================================================
+   Schedule Configuration
+   ========================================================================== */
+
+.sray-wpc-schedule-config .toggle-row {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+.toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.toggle-label input[type="checkbox"] {
+    display: none;
+}
+
+.toggle-slider {
+    position: relative;
+    width: 48px;
+    height: 24px;
+    background: #ccc;
+    border-radius: 24px;
+    transition: background 0.3s;
+}
+
+.toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.3s;
+}
+
+.toggle-label input[type="checkbox"]:checked + .toggle-slider {
+    background: #2271b1;
+}
+
+.toggle-label input[type="checkbox"]:checked + .toggle-slider::before {
+    transform: translateX(24px);
+}
+
+.toggle-text {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.sray-wpc-schedule-config .info-box {
+    display: flex;
+    gap: 12px;
+    padding: 15px;
+    background: #e3f2fd;
+    border-left: 4px solid #2271b1;
+    border-radius: 4px;
+    margin-top: 15px;
+}
+
+.sray-wpc-schedule-config .info-box .info-icon {
+    flex-shrink: 0;
+}
+
+.sray-wpc-schedule-config .info-box .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    color: #2271b1;
+}
+
+.sray-wpc-schedule-config .checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.sray-wpc-schedule-config .checkbox-grid label {
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    background: white;
+    border: 2px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.sray-wpc-schedule-config .checkbox-grid label:hover {
+    border-color: #2271b1;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.sray-wpc-schedule-config .checkbox-grid input[type="checkbox"]:checked + .dashicons {
+    color: #2271b1;
+}
+
+.sray-wpc-schedule-config .checkbox-grid .dashicons {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    margin-bottom: 8px;
+}
+
+/* ==========================================================================
+   Destinations
+   ========================================================================== */
+
+.sray-wpc-destinations-config .destinations-intro {
+    padding: 15px;
+    background: #f8f9fa;
+    border-left: 4px solid #2271b1;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-destinations-config .destinations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+.destination-card {
+    background: white;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s;
+}
+
+.destination-card.active {
+    border-color: #2271b1;
+    box-shadow: 0 4px 12px rgba(34, 113, 177, 0.1);
+}
+
+.destination-card .destination-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #ddd;
+}
+
+.destination-card.active .destination-header {
+    background: #e3f2fd;
+}
+
+.destination-card .destination-header .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    color: #666;
+}
+
+.destination-card.active .destination-header .dashicons {
+    color: #2271b1;
+}
+
+.destination-card .destination-header strong {
+    flex: 1;
+}
+
+.destination-card .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.badge-required {
+    background: #ffeaa7;
+    color: #d68910;
+}
+
+.badge-pro {
+    background: #f3e5f5;
+    color: #7b1fa2;
+}
+
+.destination-card .destination-body {
+    padding: 15px;
+}
+
+.destination-card .destination-stats {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+}
+
+.destination-card .stat-item {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+
+.destination-card .stat-item code {
+    font-size: 11px;
+    padding: 2px 5px;
+}
+
+.destination-config-form .form-row {
+    margin-bottom: 12px;
+}
+
+.destination-config-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.destination-config-form input[type="text"],
+.destination-config-form input[type="number"],
+.destination-config-form input[type="password"] {
+    width: 100%;
+}
+
+/* ==========================================================================
+   Settings
+   ========================================================================== */
+
+.sray-wpc-settings-config .form-section {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-settings-config .form-section h3 {
+    margin-top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #333;
+}
+
+.sray-wpc-settings-config .form-section h3 .dashicons {
+    color: #2271b1;
+}
+
+.sray-wpc-settings-config .section-description {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.sray-wpc-settings-config .form-row {
+    margin-bottom: 20px;
+}
+
+.sray-wpc-settings-config .form-row label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.sray-wpc-settings-config .form-row .description {
+    margin-top: 5px;
+    font-style: italic;
+}
+
+.info-box-warning {
+    background: #fff3cd;
+    border-left-color: #ffc107;
+}
+
+.system-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+}
+
+.system-info-grid .info-item {
+    padding: 12px;
+    background: #f8f9fa;
+    border-left: 3px solid #2271b1;
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.system-info-grid .info-item strong {
+    font-size: 13px;
+}
+
+.system-info-grid .info-item span {
+    font-family: monospace;
+    font-size: 14px;
+    color: #666;
+}
+
+/* ==========================================================================
+   Modal
+   ========================================================================== */
+
+.sray-wpc-modal {
+    display: none;
+    position: fixed;
+    z-index: 100000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.3s;
+}
+
+.sray-wpc-modal-content {
+    background: white;
+    margin: 5% auto;
+    width: 90%;
+    max-width: 600px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    animation: slideDown 0.3s;
+}
+
+.sray-wpc-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.sray-wpc-modal-header h2 {
+    margin: 0;
+}
+
+.sray-wpc-modal-close {
+    background: none;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    color: #666;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sray-wpc-modal-close:hover {
+    color: #333;
+}
+
+.sray-wpc-modal-body {
+    padding: 20px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.sray-wpc-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 20px;
+    border-top: 1px solid #ddd;
+}
+
+/* ==========================================================================
+   Form Actions
+   ========================================================================== */
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid #ddd;
+    margin-top: 30px;
+}
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 782px) {
+    .sray-wpc-status-banner {
+        flex-direction: column;
+    }
+    
+    .sray-wpc-status-banner .status-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+    
+    .sray-wpc-status-banner .status-actions button {
+        width: 100%;
+    }
+    
+    .destinations-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .system-info-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,28 @@
+# SRAY WP Cloner - Fix Authorization Header
+# Este archivo asegura que Apache pase correctamente el header Authorization
+# a PHP en diferentes configuraciones (mod_php, FastCGI, mod_rewrite, etc.)
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Capturar y pasar el header Authorization
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+
+# Para CGI/FastCGI
+<IfModule mod_setenvif.c>
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+# Protección adicional del directorio
+<Files "*.php">
+    <IfModule mod_authz_core.c>
+        # Apache 2.4
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        # Apache 2.2
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</Files>
