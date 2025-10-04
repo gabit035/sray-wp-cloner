@@ -53,6 +53,11 @@ class SyncOrchestrator {
                 return $validation;
             }
             
+            // Procesar componentes seleccionados
+            if (!empty($params['components'])) {
+                $params = $this->processComponents($params);
+            }
+            
             // Iniciar tracking
             $this->initializeProgress($syncId, $params);
             
@@ -740,5 +745,35 @@ class SyncOrchestrator {
         }
         
         return $available;
+    }
+    
+    /**
+     * Procesar componentes seleccionados
+     * 
+     * Convierte la configuración de componentes en tablas y filtros
+     * 
+     * @param array $params Parámetros originales
+     * @return array Parámetros procesados
+     */
+    private function processComponents(array $params): array {
+        $componentsManager = $this->container->get('database_sync.components_manager');
+        
+        // Obtener tablas a sincronizar basadas en componentes
+        $tables = $componentsManager->getTablesToSync($params['components']);
+        
+        // Obtener filtros de exportación
+        $exportFilters = $componentsManager->getExportFilters($params['components']);
+        
+        // Actualizar parámetros
+        $params['tables'] = $tables;
+        $params['export_filters'] = $exportFilters;
+        
+        // Log de componentes procesados
+        $this->logger->info('Components processed', [
+            'tables_count' => count($tables),
+            'filters_count' => count($exportFilters),
+        ]);
+        
+        return $params;
     }
 }

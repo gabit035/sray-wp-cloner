@@ -68,6 +68,15 @@ class DatabaseSyncModule extends BaseModule {
         $this->container->singleton('database_sync.ajax_handler', function($container) {
             return new Ajax\SyncAjaxHandler($container);
         });
+        
+        // Nuevos servicios para componentes y URLs
+        $this->container->singleton('database_sync.components_manager', function($container) {
+            return new Services\SyncComponentsManager();
+        });
+        
+        $this->container->singleton('database_sync.url_replacement', function($container) {
+            return new Services\URLReplacementManager();
+        });
     }
     
     /**
@@ -209,11 +218,38 @@ class DatabaseSyncModule extends BaseModule {
             true
         );
         
-        // 7. Settings handler
+        // 7. Components manager
+        wp_enqueue_script(
+            'sray-wpc-db-components',
+            $moduleUrl . 'assets/js/components-manager.js',
+            ['jquery'],
+            $moduleVersion,
+            true
+        );
+        
+        // 8. URL replacements manager
+        wp_enqueue_script(
+            'sray-wpc-db-url-replacements',
+            $moduleUrl . 'assets/js/url-replacements.js',
+            ['jquery'],
+            $moduleVersion,
+            true
+        );
+        
+        // 9. Settings handler
         wp_enqueue_script(
             'sray-wpc-db-settings',
             $moduleUrl . 'assets/js/settings-handler.js',
             ['jquery'],
+            $moduleVersion,
+            true
+        );
+        
+        // 10. Main sync controller (debe cargarse al final)
+        wp_enqueue_script(
+            'sray-wpc-db-sync-main',
+            $moduleUrl . 'assets/js/sync-main.js',
+            ['jquery', 'sray-wpc-db-components', 'sray-wpc-db-url-replacements', 'sray-wpc-db-sync-wizard'],
             $moduleVersion,
             true
         );

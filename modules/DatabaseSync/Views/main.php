@@ -320,7 +320,53 @@ if (!defined('ABSPATH')) {
                     </select>
                 </div>
                 
-                <!-- 2. Barra de Progreso -->
+                <!-- 2. Selección de Componentes -->
+                <div id="sync-components-container"></div>
+                
+                <!-- 3. Gestión de URLs -->
+                <div id="url-replacements-container"></div>
+                
+                <!-- 4. Dirección de Sincronización -->
+                <div class="sray-wpc-card">
+                    <h3><?php _e('Sync Direction', 'sray-wp-cloner'); ?></h3>
+                    
+                    <div class="sray-wpc-alert info">
+                        <p><strong><?php _e('Important:', 'sray-wp-cloner'); ?></strong></p>
+                        <ul style="margin: 5px 0 0 20px;">
+                            <li><strong>Push:</strong> <?php _e('Sends your LOCAL database to the remote site (overwrites remote)', 'sray-wp-cloner'); ?></li>
+                            <li><strong>Pull:</strong> <?php _e('Gets the REMOTE database to your local site (overwrites local)', 'sray-wp-cloner'); ?></li>
+                        </ul>
+                    </div>
+                    
+                    <p>
+                        <label>
+                            <input type="radio" name="sync_direction" value="push" checked>
+                            <strong><?php _e('Push', 'sray-wp-cloner'); ?></strong> - 
+                            <?php _e('Send local database to remote', 'sray-wp-cloner'); ?>
+                        </label>
+                    </p>
+                    <p>
+                        <label>
+                            <input type="radio" name="sync_direction" value="pull">
+                            <strong><?php _e('Pull', 'sray-wp-cloner'); ?></strong> - 
+                            <?php _e('Get remote database to local', 'sray-wp-cloner'); ?>
+                        </label>
+                    </p>
+                </div>
+                
+                <!-- 5. Opciones Adicionales -->
+                <div class="sray-wpc-card">
+                    <h3><?php _e('Sync Options', 'sray-wp-cloner'); ?></h3>
+                    
+                    <p>
+                        <label>
+                            <input type="checkbox" name="backup_first" value="1" checked id="sync-backup-checkbox">
+                            <?php _e('Create backup before synchronization (strongly recommended)', 'sray-wp-cloner'); ?>
+                        </label>
+                    </p>
+                </div>
+                
+                <!-- 6. Barra de Progreso -->
                 <div class="sync-progress-container">
                     <div class="sync-progress-header">
                         <div class="sync-status-text">
@@ -337,16 +383,21 @@ if (!defined('ABSPATH')) {
                     <div class="sync-current-step"></div>
                 </div>
                 
-                <!-- 3. Console de Logs en Tiempo Real -->
+                <!-- 7. Console de Logs en Tiempo Real -->
                 <div class="sync-log-container">
                     <div class="sync-log-entry log-info">
                         <span class="log-time">[<?php echo date('H:i:s'); ?>]</span>
                         <span class="log-icon">ℹ️</span>
-                        <span class="log-message"><?php _e('Wizard ready. Select a connection and click Start.', 'sray-wp-cloner'); ?></span>
+                        <span class="log-message"><?php _e('Wizard ready. Select a connection and configure options, then click Start.', 'sray-wp-cloner'); ?></span>
                     </div>
                 </div>
                 
-                <!-- 4. Botones de Acción -->
+                <div class="sray-wpc-alert warning" style="margin-top: 20px;">
+                    <strong><?php _e('Warning:', 'sray-wp-cloner'); ?></strong>
+                    <?php _e('This operation will replace the target database. Make sure you have a backup!', 'sray-wp-cloner'); ?>
+                </div>
+                
+                <!-- 8. Botones de Acción -->
                 <div class="sync-actions">
                     <button type="button" class="sync-start-button">
                         🚀 <?php _e('Start Synchronization', 'sray-wp-cloner'); ?>

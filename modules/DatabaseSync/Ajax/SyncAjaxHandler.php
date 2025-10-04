@@ -39,6 +39,12 @@ class SyncAjaxHandler {
         add_action('wp_ajax_sray_wpc_db_sync_start_sync', [$this, 'handleStartSync']);
         add_action('wp_ajax_sray_wpc_db_sync_get_sync_status', [$this, 'handleGetStatus']);
         add_action('wp_ajax_sray_wpc_db_sync_cancel_sync', [$this, 'handleCancelSync']);
+        
+        // Nuevos endpoints para componentes y URLs
+        add_action('wp_ajax_sray_wpc_db_sync_get_components', [$this, 'handleGetComponents']);
+        add_action('wp_ajax_sray_wpc_db_sync_get_sync_summary', [$this, 'handleGetSyncSummary']);
+        add_action('wp_ajax_sray_wpc_db_sync_validate_urls', [$this, 'handleValidateUrls']);
+        add_action('wp_ajax_sray_wpc_db_sync_preview_replacements', [$this, 'handlePreviewReplacements']);
     }
     
     /**
@@ -238,6 +244,155 @@ class SyncAjaxHandler {
             $hours = floor($seconds / 3600);
             $minutes = floor(($seconds % 3600) / 60);
             return $hours . 'h ' . $minutes . 'm';
+        }
+    }
+    
+    /**
+     * Handler: Obtener componentes disponibles
+     */
+    public function handleGetComponents(): void {
+        // Verificar nonce
+        if (!$this->verifyNonce('get_components')) {
+            wp_send_json_error('Invalid nonce', 403);
+        }
+        
+        // Verificar permisos
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Insufficient permissions', 403);
+        }
+        
+        $componentsManager = $this->container->get('database_sync.components_manager');
+        $components = \SrayWpCloner\Modules\DatabaseSync\Services\SyncComponentsManager::getDefaultComponents();
+        
+        wp_send_json_success($components);
+    }
+    
+    /**
+     * Handler: Obtener resumen de sincronización
+     */
+    public function handleGetSyncSummary(): void {
+        // Verificar nonce
+        if (!$this->verifyNonce('get_summary')) {
+            wp_send_json_error('Invalid nonce', 403);
+        }
+        
+        // Verificar permisos
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Insufficient permissions', 403);
+        }
+        
+        // Obtener componentes del POST
+        $components = isset($_POST['components']) ? $_POST['components'] : [];
+        
+        if (empty($components)) {
+            wp_send_json_error('No components provided', 400);
+        }
+        
+        try {
+            $componentsManager = $this->container->get('database_sync.components_manager');
+            $summary = $componentsManager->getSyncSummary($components);
+            
+            // Formatear tamaño
+            $summary['estimated_size_formatted'] = size_format($summary['estimated_size']);
+            
+            // Estimar tiempo (1 segundo por cada 1000 filas)
+            $estimatedSeconds = ceil($summary['estimated_rows'] / 1000);
+            $summary['estimated_time'] = $this->formatTime($estimatedSeconds);
+            
+            wp_send_json_success($summary);
+            
+        } catch (\Exception $e) {
+            wp_send_json_error($e->getMessage(), 500);
+        }
+    }
+    
+    /**
+     * Handler: Validar reglas de URLs
+     */
+    public function handleValidateUrls(): void {
+        // Verificar nonce
+        if (!$this->verifyNonce('validate_urls')) {
+            wp_send_json_error('Invalid nonce', 403);
+        }
+        
+        // Verificar permisos
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Insufficient permissions', 403);
+        }
+        
+        // Obtener configuración de URLs
+        $replacements = isset($_POST['replacements']) ? $_POST['replacements'] : [];
+        
+        try {
+            $urlManager = $this->container->get('database_sync.url_replacement');
+            $validation = $urlManager->validateReplacements($replacements);
+            
+            if (is_wp_error($validation)) {
+                wp_send_json_error($validation->get_error_message(), 400);
+            }
+            
+            wp_send_json_success(['valid' => true]);
+            
+        } catch (\Exception $e) {
+            wp_send_json_error($e->getMessage(), 500);
+        }
+    }
+    
+    /**
+     * Handler: Vista previa de reemplazos
+     */
+    public function handlePreviewReplacements(): void {
+        // Verificar nonce
+        if (!$this->verifyNonce('preview_replacements')) {
+            wp_send_json_error('Invalid nonce', 403);
+        }
+        
+        // Verificar permisos
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Insufficient permissions', 403);
+        }
+        
+        // Obtener configuración
+        $replacements = isset($_POST['replacements']) ? $_POST['replacements'] : [];
+        
+        try {
+            global $wpdb;
+            
+            // Obtener contenido de muestra de la base de datos
+            $sampleContent = '';
+            
+            // Sample de posts
+            $posts = $wpdb->get_results(
+                "SELECT post_content FROM {$wpdb->posts} 
+                WHERE post_status = 'publish' 
+                AND post_type IN ('post', 'page')
+                LIMIT 5"
+            );
+            
+            foreach ($posts as $post) {
+                $sampleContent .= $post->post_content . "\n";
+            }
+            
+            // Sample de opciones
+            $options = $wpdb->get_results(
+                "SELECT option_value FROM {$wpdb->options} 
+                WHERE option_name IN ('siteurl', 'home', 'upload_url_path')"
+            );
+            
+            foreach ($options as $option) {
+                $sampleContent .= $option->option_value . "\n";
+            }
+            
+            $urlManager = $this->container->get('database_sync.url_replacement');
+            $preview = $urlManager->previewReplacements($sampleContent, $replacements, 5);
+            
+            wp_send_json_success([
+                'examples' => $preview,
+                'sample_analyzed' => strlen($sampleContent) . ' bytes',
+            ]);
+            
+        } catch (\Exception $e) {
+            wp_send_json_error($e->getMessage(), 500);
         }
     }
 }
