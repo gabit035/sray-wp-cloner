@@ -117,6 +117,10 @@ class DatabaseSyncModule extends BaseModule {
         $ajaxHandler = $this->container->get('database_sync.ajax_handler');
         $ajaxHandler->register();
         
+        // Registrar download handler
+        $downloadHandler = new Ajax\DownloadHandler($this->container);
+        $downloadHandler->registerHooks();
+        
         // Registrar REST API Controller
         $this->addAction('rest_api_init', [$this, 'registerRestApi']);
         
@@ -377,10 +381,24 @@ class DatabaseSyncModule extends BaseModule {
             
             $result = $exporter->export($options);
             
-            return new \WP_REST_Response([
+            // Preparar respuesta con file_url para descarga remota
+            $response = [
                 'success' => true,
-                'data' => $result,
-            ], 200);
+                'file_name' => basename($result['file_path']),
+                'file_path' => $result['file_path'],
+                'file_size' => $result['file_size'],
+                'tables_exported' => $result['tables_exported'],
+                'compressed' => $result['compressed'],
+                'file_url' => $this->getDownloadUrl($result['file_path']),
+            ];
+            
+            $this->log('[DatabaseSync] Export completed via REST API', 'info', [
+                'file' => $response['file_name'],
+                'size' => $response['file_size'],
+                'tables' => $response['tables_exported'],
+            ]);
+            
+            return new \WP_REST_Response($response, 200);
             
         } catch (\Exception $e) {
             $this->log('Export failed: ' . $e->getMessage(), 'error');
@@ -784,6 +802,38 @@ class DatabaseSyncModule extends BaseModule {
         
         // Guardar token temporalmente (expira en 1 hora)
         set_transient('sray_wpc_download_' . $token, $filePath, HOUR_IN_SECONDS);
+        
+        // Asegurarse de que el directorio de tokens existe
+        $tokensDir = SRAY_WPC_PLUGIN_DIR . 'storage/tokens';
+        if (!file_exists($tokensDir)) {
+            wp_mkdir_p($tokensDir);
+            
+            // Crear archivo .htaccess para proteger el directorio
+            if (!file_exists($tokensDir . '/.htaccess')) {
+                file_put_contents(
+                    $tokensDir . '/.htaccess',
+                    "# Deny access to all files in this directory\n<FilesMatch \\.*$>\n  Order Deny,Allow\n  Deny from all\n</FilesMatch>\n# Allow access to .json files\n<FilesMatch \"\\.(json)$\">\n  Order Allow,Deny\n  Allow from all\n</FilesMatch>"
+                );
+            }
+            
+            // Crear archivo index.html vacío para evitar listado de directorios
+            if (!file_exists($tokensDir . '/index.html')) {
+                file_put_contents($tokensDir . '/index.html', '');
+            }
+        }
+        
+        // Guardar token en archivo JSON
+        $tokenData = [
+            'file_path' => $filePath,
+            'expires_at' => time() + HOUR_IN_SECONDS,
+            'created_at' => time(),
+            'source' => 'getDownloadUrl',
+            'remote_addr' => $_SERVER['REMOTE_ADDR'] ?? 'unknown',
+            'http_user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'unknown'
+        ];
+        
+        $tokenFile = $tokensDir . '/' . $token . '.json';
+        file_put_contents($tokenFile, json_encode($tokenData, JSON_PRETTY_PRINT));
         
         // Retornar URL con token
         return admin_url('admin-ajax.php?action=sray_wpc_download_export&token=' . $token . '&file=' . urlencode($filename));

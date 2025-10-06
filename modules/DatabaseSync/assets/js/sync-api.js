@@ -23,10 +23,27 @@ class SyncApiClient {
      * @returns {Promise<Object>}
      */
     async startSync(connectionId, options = {}) {
-        return this._request('start_sync', {
+        // Preparar datos para enviar
+        const data = {
             connection_id: connectionId,
-            options: options
-        });
+            direction: options.direction || 'push',
+            backup_first: options.backup_first || false,
+            update_urls: options.update_urls || false,
+        };
+        
+        // Agregar componentes si están disponibles
+        if (options.components) {
+            data.components = JSON.stringify(options.components);
+        }
+        
+        // Agregar tablas si están especificadas
+        if (options.tables && Array.isArray(options.tables)) {
+            data.tables = options.tables;
+        }
+        
+        console.log('[SyncAPI] Enviando petición de sincronización:', data);
+        
+        return this._request('start_sync', data);
     }
 
     /**

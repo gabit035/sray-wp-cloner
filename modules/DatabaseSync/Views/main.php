@@ -327,8 +327,11 @@ if (!defined('ABSPATH')) {
                 <div id="url-replacements-container"></div>
                 
                 <!-- 4. Dirección de Sincronización -->
-                <div class="sray-wpc-card">
-                    <h3><?php _e('Sync Direction', 'sray-wp-cloner'); ?></h3>
+                <div class="sray-wpc-card sync-direction-card">
+                    <h3>
+                        <span class="dashicons dashicons-randomize"></span>
+                        <?php _e('Sync Direction', 'sray-wp-cloner'); ?>
+                    </h3>
                     
                     <div class="sray-wpc-alert info">
                         <p><strong><?php _e('Important:', 'sray-wp-cloner'); ?></strong></p>
@@ -338,20 +341,50 @@ if (!defined('ABSPATH')) {
                         </ul>
                     </div>
                     
-                    <p>
-                        <label>
-                            <input type="radio" name="sync_direction" value="push" checked>
-                            <strong><?php _e('Push', 'sray-wp-cloner'); ?></strong> - 
-                            <?php _e('Send local database to remote', 'sray-wp-cloner'); ?>
+                    <div class="sync-direction-options">
+                        <label class="sync-direction-option push-option">
+                            <input type="radio" name="sync_direction" value="push" checked id="sync-direction-push">
+                            <div class="option-content">
+                                <div class="option-header">
+                                    <span class="option-icon">⬆️</span>
+                                    <strong><?php _e('Push', 'sray-wp-cloner'); ?></strong>
+                                </div>
+                                <div class="option-description">
+                                    <?php _e('Send local database to remote', 'sray-wp-cloner'); ?>
+                                </div>
+                                <div class="option-flow">
+                                    <span class="flow-local">Local</span>
+                                    <span class="flow-arrow">→</span>
+                                    <span class="flow-remote">Remote</span>
+                                </div>
+                            </div>
                         </label>
-                    </p>
-                    <p>
-                        <label>
-                            <input type="radio" name="sync_direction" value="pull">
-                            <strong><?php _e('Pull', 'sray-wp-cloner'); ?></strong> - 
-                            <?php _e('Get remote database to local', 'sray-wp-cloner'); ?>
+                        
+                        <label class="sync-direction-option pull-option">
+                            <input type="radio" name="sync_direction" value="pull" id="sync-direction-pull">
+                            <div class="option-content">
+                                <div class="option-header">
+                                    <span class="option-icon">⬇️</span>
+                                    <strong><?php _e('Pull', 'sray-wp-cloner'); ?></strong>
+                                </div>
+                                <div class="option-description">
+                                    <?php _e('Get remote database to local', 'sray-wp-cloner'); ?>
+                                </div>
+                                <div class="option-flow">
+                                    <span class="flow-remote">Remote</span>
+                                    <span class="flow-arrow">→</span>
+                                    <span class="flow-local">Local</span>
+                                </div>
+                            </div>
                         </label>
-                    </p>
+                    </div>
+                    
+                    <div class="sync-direction-warning" id="sync-direction-warning" style="display: none;">
+                        <div class="sray-wpc-alert warning">
+                            <p><strong>⚠️ <?php _e('Warning:', 'sray-wp-cloner'); ?></strong></p>
+                            <p id="warning-message"></p>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- 5. Opciones Adicionales -->

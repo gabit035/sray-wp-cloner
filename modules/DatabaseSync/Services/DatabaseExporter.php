@@ -9,6 +9,8 @@ use SrayWpCloner\Core\Container;
  * 
  * Maneja la exportación de tablas de la base de datos con opciones de
  * filtrado, compresión y búsqueda/reemplazo.
+ * 
+ * @version 2.1.0 - Mejoras en compresión y manejo de errores
  */
 class DatabaseExporter {
     
@@ -26,6 +28,9 @@ class DatabaseExporter {
     
     /** @var string Ruta del archivo de exportación */
     private $exportFile;
+    
+    /** @var string Ruta del archivo comprimido */
+    private $compressedFile;
     
     /**
      * Constructor
@@ -81,8 +86,9 @@ class DatabaseExporter {
             $this->closeFile();
             
             // Comprimir si es necesario
+            $finalFile = $this->exportFile;
             if ($this->options['compress']) {
-                $this->compressFile();
+                $finalFile = $this->compressFile();
             }
             
             // Registrar en el log
@@ -90,14 +96,14 @@ class DatabaseExporter {
             
             return [
                 'success' => true,
-                'file_path' => $this->exportFile,
-                'file_size' => $this->getFileSize(),
+                'file_path' => $finalFile,
+                'file_size' => $this->getFileSize($finalFile),
                 'tables_exported' => count($tables),
                 'compressed' => $this->options['compress'],
             ];
             
         } catch (\Exception $e) {
-            // Limpiar archivo en caso de error
+            // Limpiar archivos en caso de error
             $this->cleanup();
             throw $e;
         }
@@ -113,21 +119,35 @@ class DatabaseExporter {
             wp_mkdir_p($exportDir);
         }
         
-        // Generar nombre de archivo único
+        // Generar nombre de archivo único con microsegundos para evitar colisiones
         $filename = sprintf(
-            'database-export-%s-%s.sql',
+            'database-export-%s-%s-%s.sql',
             sanitize_title(get_bloginfo('name')),
-            date('Y-m-d-His')
+            date('Y-m-d-His'),
+            substr(uniqid(), -6) // Añadir 6 caracteres únicos
         );
         
         $this->exportFile = $exportDir . '/' . $filename;
         
+        // Verificar que el directorio existe y es escribible
+        if (!is_dir($exportDir)) {
+            throw new \Exception('Export directory does not exist: ' . $exportDir);
+        }
+        
+        if (!is_writable($exportDir)) {
+            throw new \Exception('Export directory is not writable: ' . $exportDir);
+        }
+        
         // Abrir archivo para escritura
-        $this->fileHandle = fopen($this->exportFile, 'w');
+        $this->fileHandle = @fopen($this->exportFile, 'w');
         
         if (!$this->fileHandle) {
-            throw new \Exception('Could not create export file');
+            $error = error_get_last();
+            throw new \Exception('Could not create export file: ' . $this->exportFile . 
+                                ' Error: ' . ($error['message'] ?? 'Unknown error'));
         }
+        
+        error_log('[DatabaseExporter] Export file opened: ' . $this->exportFile);
     }
     
     /**
@@ -393,52 +413,144 @@ class DatabaseExporter {
      */
     private function closeFile(): void {
         if ($this->fileHandle) {
+            // Hacer flush del buffer antes de cerrar
+            fflush($this->fileHandle);
             fclose($this->fileHandle);
             $this->fileHandle = null;
+            
+            // Verificar que el archivo se escribió correctamente
+            if (!file_exists($this->exportFile)) {
+                throw new \Exception('Export file was not written to disk: ' . $this->exportFile);
+            }
+            
+            $fileSize = filesize($this->exportFile);
+            if ($fileSize === 0) {
+                throw new \Exception('Export file is empty: ' . $this->exportFile);
+            }
+            
+            error_log('[DatabaseExporter] Export file closed and verified: ' . $this->exportFile . ' (' . $fileSize . ' bytes)');
         }
     }
     
     /**
-     * Comprimir archivo
+     * Comprimir archivo con manejo robusto de errores
+     * 
+     * @return string Ruta del archivo comprimido
+     * @throws \Exception
      */
-    private function compressFile(): void {
-        $compressedFile = $this->exportFile . '.gz';
+    private function compressFile(): string {
+        $startTime = microtime(true);
         
-        // Abrir archivos
-        $source = fopen($this->exportFile, 'rb');
-        $dest = gzopen($compressedFile, 'wb9'); // Máxima compresión
+        // Verificar que el archivo original existe y es válido
+        if (!file_exists($this->exportFile)) {
+            throw new \Exception('Source file does not exist for compression: ' . $this->exportFile);
+        }
         
-        if (!$source || !$dest) {
-            throw new \Exception('Could not compress export file');
+        $sourceSize = filesize($this->exportFile);
+        if ($sourceSize === 0) {
+            throw new \Exception('Source file is empty, cannot compress: ' . $this->exportFile);
+        }
+        
+        error_log('[DatabaseExporter] Starting compression: ' . $this->exportFile . ' (' . $sourceSize . ' bytes)');
+        
+        // Nombre del archivo comprimido
+        $this->compressedFile = $this->exportFile . '.gz';
+        
+        // Verificar que no existe un archivo comprimido previo
+        if (file_exists($this->compressedFile)) {
+            error_log('[DatabaseExporter] Removing existing compressed file: ' . $this->compressedFile);
+            unlink($this->compressedFile);
+        }
+        
+        // Abrir archivo origen
+        $source = @fopen($this->exportFile, 'rb');
+        if (!$source) {
+            $error = error_get_last();
+            throw new \Exception('Could not open source file for compression: ' . $this->exportFile . 
+                                ' Error: ' . ($error['message'] ?? 'Unknown error'));
+        }
+        
+        // Abrir archivo destino comprimido
+        $dest = @gzopen($this->compressedFile, 'wb9'); // Máxima compresión
+        if (!$dest) {
+            fclose($source);
+            $error = error_get_last();
+            throw new \Exception('Could not create compressed file: ' . $this->compressedFile . 
+                                ' Error: ' . ($error['message'] ?? 'Unknown error'));
         }
         
         // Comprimir por chunks
-        while (!feof($source)) {
-            gzwrite($dest, fread($source, 1024 * 512));
+        $bytesWritten = 0;
+        $chunkSize = 1024 * 512; // 512 KB chunks
+        
+        try {
+            while (!feof($source)) {
+                $chunk = fread($source, $chunkSize);
+                
+                if ($chunk === false) {
+                    throw new \Exception('Error reading source file during compression');
+                }
+                
+                if (strlen($chunk) > 0) {
+                    $written = gzwrite($dest, $chunk);
+                    if ($written === false) {
+                        throw new \Exception('Error writing to compressed file');
+                    }
+                    $bytesWritten += $written;
+                }
+            }
+        } finally {
+            // Cerrar archivos siempre
+            fclose($source);
+            gzclose($dest);
         }
         
-        // Cerrar archivos
-        fclose($source);
-        gzclose($dest);
+        // Verificar que el archivo comprimido se creó correctamente
+        if (!file_exists($this->compressedFile)) {
+            throw new \Exception('Compressed file was not created: ' . $this->compressedFile);
+        }
         
-        // Eliminar archivo sin comprimir
-        unlink($this->exportFile);
+        $compressedSize = filesize($this->compressedFile);
+        if ($compressedSize === 0) {
+            throw new \Exception('Compressed file is empty: ' . $this->compressedFile);
+        }
         
-        // Actualizar referencia
-        $this->exportFile = $compressedFile;
+        $compressionRatio = round(($compressedSize / $sourceSize) * 100, 2);
+        $duration = round(microtime(true) - $startTime, 2);
+        
+        error_log('[DatabaseExporter] Compression completed successfully in ' . $duration . 's: ' . 
+                 basename($this->compressedFile) . ' (' . $compressedSize . ' bytes, ' . 
+                 $compressionRatio . '% of original)');
+        
+        // Eliminar archivo sin comprimir solo después de verificar compresión exitosa
+        if (file_exists($this->exportFile)) {
+            // Esperar un momento para asegurar que el archivo comprimido está completamente escrito
+            clearstatcache(true, $this->compressedFile);
+            
+            if (unlink($this->exportFile)) {
+                error_log('[DatabaseExporter] Uncompressed file deleted: ' . basename($this->exportFile));
+            } else {
+                error_log('[DatabaseExporter] Warning: Could not delete uncompressed file: ' . $this->exportFile);
+            }
+        }
+        
+        return $this->compressedFile;
     }
     
     /**
      * Obtener tamaño del archivo
      * 
+     * @param string|null $filePath Ruta del archivo (usa exportFile si no se especifica)
      * @return string
      */
-    private function getFileSize(): string {
-        if (!file_exists($this->exportFile)) {
+    private function getFileSize(?string $filePath = null): string {
+        $file = $filePath ?? $this->exportFile;
+        
+        if (!file_exists($file)) {
             return '0 B';
         }
         
-        $bytes = filesize($this->exportFile);
+        $bytes = filesize($file);
         $units = ['B', 'KB', 'MB', 'GB'];
         $factor = floor((strlen($bytes) - 1) / 3);
         
@@ -451,9 +563,11 @@ class DatabaseExporter {
     private function logExport(): void {
         if ($this->container->has('logger')) {
             $logger = $this->container->get('logger');
+            $finalFile = $this->compressedFile ?? $this->exportFile;
+            
             $logger->info('Database exported successfully', [
-                'file' => basename($this->exportFile),
-                'size' => $this->getFileSize(),
+                'file' => basename($finalFile),
+                'size' => $this->getFileSize($finalFile),
                 'tables' => count($this->getTablesToExport()),
                 'compressed' => $this->options['compress'],
             ]);
@@ -464,10 +578,22 @@ class DatabaseExporter {
      * Limpiar archivos en caso de error
      */
     private function cleanup(): void {
-        $this->closeFile();
+        // Cerrar handle si está abierto
+        if ($this->fileHandle) {
+            @fclose($this->fileHandle);
+            $this->fileHandle = null;
+        }
         
-        if (file_exists($this->exportFile)) {
-            unlink($this->exportFile);
+        // Eliminar archivo SQL si existe
+        if (isset($this->exportFile) && file_exists($this->exportFile)) {
+            @unlink($this->exportFile);
+            error_log('[DatabaseExporter] Cleanup: Deleted SQL file: ' . $this->exportFile);
+        }
+        
+        // Eliminar archivo comprimido si existe
+        if (isset($this->compressedFile) && file_exists($this->compressedFile)) {
+            @unlink($this->compressedFile);
+            error_log('[DatabaseExporter] Cleanup: Deleted compressed file: ' . $this->compressedFile);
         }
     }
 }

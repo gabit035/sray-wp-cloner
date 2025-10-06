@@ -106,7 +106,7 @@ class RemoteConnectionModule extends BaseModule {
             return new ConnectionManager($c);
         });
         
-        // 5. Servicio de sincronización
+        // 5. Servicio de sincronización - CRÍTICO para PULL
         $container->singleton('remote.sync_service', function($c) {
             return new SyncService($c);
         });

@@ -56,6 +56,10 @@ class SyncWizard {
             level: 'info',
             message: 'Wizard de sincronización inicializado'
         });
+        
+        // Mostrar advertencia inicial de dirección
+        const initialDirection = document.querySelector('input[name="sync_direction"]:checked')?.value || 'push';
+        this._handleDirectionChange(initialDirection);
     }
 
     /**
@@ -88,6 +92,33 @@ class SyncWizard {
         if (cancelButton) {
             cancelButton.addEventListener('click', () => this.cancel());
         }
+        
+        // Agregar listeners para los radio buttons de dirección
+        const directionRadios = document.querySelectorAll('input[name="sync_direction"]');
+        directionRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => this._handleDirectionChange(e.target.value));
+        });
+    }
+    
+    /**
+     * Manejar cambio de dirección
+     * 
+     * @private
+     * @param {string} direction Nueva dirección (push/pull)
+     */
+    _handleDirectionChange(direction) {
+        const warningContainer = document.getElementById('sync-direction-warning');
+        const warningMessage = document.getElementById('warning-message');
+        
+        if (!warningContainer || !warningMessage) return;
+        
+        if (direction === 'push') {
+            warningMessage.textContent = 'Esta operación SOBRESCRIBIRÁ la base de datos REMOTA con tu contenido LOCAL.';
+            warningContainer.style.display = 'block';
+        } else if (direction === 'pull') {
+            warningMessage.textContent = 'Esta operación SOBRESCRIBIRÁ tu base de datos LOCAL con el contenido REMOTO. ¡Asegúrate de tener un backup!';
+            warningContainer.style.display = 'block';
+        }
     }
 
     /**
@@ -117,6 +148,19 @@ class SyncWizard {
                 throw new Error('Debes seleccionar una conexión');
             }
 
+            // Obtener dirección de sincronización
+            const direction = document.querySelector('input[name="sync_direction"]:checked')?.value || 'push';
+            
+            // Obtener componentes seleccionados si está disponible el ComponentsManager
+            let components = null;
+            if (window.srayWpcComponentsManager) {
+                components = window.srayWpcComponentsManager.getSelectedComponents();
+                console.log('[SyncWizard] Componentes seleccionados:', components);
+            }
+            
+            // Obtener opciones adicionales
+            const backupFirst = document.getElementById('sync-backup-checkbox')?.checked || false;
+
             // Resetear UI
             this.ui.reset();
             this.ui.updateStatus('running', 'Iniciando sincronización...');
@@ -126,11 +170,30 @@ class SyncWizard {
             // Log de inicio
             this.ui.addLog({
                 level: 'info',
-                message: `Iniciando sincronización con conexión #${connectionId}`
+                message: `Iniciando sincronización con conexión #${connectionId} (${direction})`
             });
+            
+            if (components) {
+                this.ui.addLog({
+                    level: 'info',
+                    message: 'Usando selección de componentes personalizada'
+                });
+            }
+
+            // Preparar opciones completas
+            const syncOptions = {
+                direction: direction,
+                backup_first: backupFirst,
+                ...options
+            };
+            
+            // Agregar componentes si están disponibles
+            if (components) {
+                syncOptions.components = components;
+            }
 
             // Llamar al backend para iniciar
-            const response = await this.api.startSync(connectionId, options);
+            const response = await this.api.startSync(connectionId, syncOptions);
 
             if (!response.sync_id) {
                 throw new Error('No se recibió ID de sincronización del servidor');
@@ -141,10 +204,18 @@ class SyncWizard {
             this.state.isRunning = true;
             this.state.pollAttempts = 0;
 
+            // Log de confirmación
             this.ui.addLog({
                 level: 'success',
                 message: `Sincronización iniciada correctamente (ID: ${response.sync_id})`
             });
+            
+            if (response.components_used) {
+                this.ui.addLog({
+                    level: 'info',
+                    message: `Sincronizando ${response.tables_count} tablas seleccionadas`
+                });
+            }
 
             // Iniciar polling
             this._startPolling();

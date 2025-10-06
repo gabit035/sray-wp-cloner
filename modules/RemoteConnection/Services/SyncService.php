@@ -378,7 +378,40 @@ class SyncService {
                 throw new \Exception($result->get_error_message());
             }
             
-            if (empty($result['file_url']) && empty($result['file_path'])) {
+            // El file_url puede estar en diferentes ubicaciones según la respuesta
+            $fileUrl = null;
+            $filePath = null;
+            $fileSize = null;
+            
+            // Intentar data.file_url (formato REST API)
+            if (isset($result['data']['file_url'])) {
+                $fileUrl = $result['data']['file_url'];
+            }
+            // Intentar file_url directo (formato antiguo)
+            elseif (isset($result['file_url'])) {
+                $fileUrl = $result['file_url'];
+            }
+            
+            // Intentar data.file_path
+            if (isset($result['data']['file_path'])) {
+                $filePath = $result['data']['file_path'];
+            } elseif (isset($result['file_path'])) {
+                $filePath = $result['file_path'];
+            }
+            
+            // Intentar data.file_size
+            if (isset($result['data']['file_size'])) {
+                $fileSize = $result['data']['file_size'];
+            } elseif (isset($result['file_size'])) {
+                $fileSize = $result['file_size'];
+            }
+            
+            if (empty($fileUrl) && empty($filePath)) {
+                $this->log('Request export error: Remote export did not return file URL', 'error', [
+                    'result_structure' => array_keys($result),
+                    'has_data' => isset($result['data']),
+                    'data_keys' => isset($result['data']) ? array_keys($result['data']) : 'no data key'
+                ]);
                 throw new \Exception('Remote export did not return file URL');
             }
             
@@ -386,9 +419,9 @@ class SyncService {
             
             return [
                 'success' => true,
-                'file_url' => $result['file_url'] ?? null,
-                'file_path' => $result['file_path'] ?? null,
-                'file_size' => $result['file_size'] ?? null,
+                'file_url' => $fileUrl,
+                'file_path' => $filePath,
+                'file_size' => $fileSize,
             ];
             
         } catch (\Exception $e) {
@@ -422,8 +455,32 @@ class SyncService {
                 wp_mkdir_p($downloadDir);
             }
             
-            // Generar nombre de archivo local
-            $localFile = $downloadDir . '/' . uniqid('remote_') . '_' . basename($remoteUrl);
+            // Extraer el nombre del archivo de la URL
+            // Si la URL tiene parámetros, extraer el nombre del parámetro 'file'
+            $fileName = '';
+            if (strpos($remoteUrl, '?') !== false) {
+                // Parse URL para obtener parámetros
+                $urlParts = parse_url($remoteUrl);
+                if (isset($urlParts['query'])) {
+                    parse_str($urlParts['query'], $params);
+                    if (isset($params['file'])) {
+                        $fileName = basename($params['file']);
+                    }
+                }
+            }
+            
+            // Si no pudimos extraer el nombre, usar basename de la URL
+            if (empty($fileName)) {
+                $fileName = basename(parse_url($remoteUrl, PHP_URL_PATH));
+            }
+            
+            // Si aún no tenemos un nombre válido, generar uno
+            if (empty($fileName) || strpos($fileName, '?') !== false) {
+                $fileName = 'remote-export-' . date('Y-m-d-His') . '.sql.gz';
+            }
+            
+            // Generar nombre de archivo local único
+            $localFile = $downloadDir . '/' . uniqid('remote_') . '_' . $fileName;
             
             // Obtener API client
             $apiClient = $this->container->get('remote.api_client');

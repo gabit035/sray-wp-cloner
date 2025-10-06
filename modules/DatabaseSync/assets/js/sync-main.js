@@ -54,6 +54,8 @@
                 containerId: 'sync-components-container',
                 onUpdate: handleComponentsUpdate
             });
+            // Exponer globalmente para que el wizard pueda acceder
+            window.srayWpcComponentsManager = syncComponentsManager;
             console.log('[SyncMain] Components manager initialized');
         }
 

@@ -250,25 +250,77 @@ class DatabaseRestController {
                 );
             }
             
-            // Si se pide URL, generar URL accesible
-            $response = [
-                'success' => true,
-                'file_path' => basename($result['file_path']),
-                'file_size' => $result['file_size'],
-                'tables_exported' => $result['tables_exported'],
+            
+            // Generar token temporal para descarga (siempre lo generamos para asegurar la URL)
+            $fileId = uniqid('export_', true);
+            $fileUrl = rest_url($this->namespace . '/database/download/' . $fileId);
+            
+            // También generar token para descarga vía admin-ajax (fallback)
+            $ajaxToken = wp_generate_password(32, false);
+            
+            error_log('[DatabaseRestController] Generated AJAX token: ' . $ajaxToken);
+            
+            // Guardar token en archivo JSON en lugar de transient
+            $tokensDir = SRAY_WPC_PLUGIN_DIR . 'storage/tokens';
+            
+            error_log('[DatabaseRestController] Tokens directory: ' . $tokensDir);
+            error_log('[DatabaseRestController] Directory exists: ' . (file_exists($tokensDir) ? 'YES' : 'NO'));
+            
+            if (!file_exists($tokensDir)) {
+                error_log('[DatabaseRestController] Creating tokens directory...');
+                $created = wp_mkdir_p($tokensDir);
+                error_log('[DatabaseRestController] Directory created: ' . ($created ? 'YES' : 'NO'));
+            }
+            
+            $tokenFile = $tokensDir . '/' . $ajaxToken . '.json';
+            $tokenData = [
+                'file_path' => $result['file_path'],
+                'created_at' => time(),
+                'expires_at' => time() + HOUR_IN_SECONDS,
             ];
             
-            if ($returnUrl) {
-                // Generar token temporal para descarga
-                $fileId = uniqid('export_', true);
-                set_transient('sray_wpc_export_file_' . $fileId, [
-                    'path' => $result['file_path'],
-                    'created_at' => time(),
-                ], HOUR_IN_SECONDS);
-                
-                $response['file_url'] = rest_url($this->namespace . '/database/download/' . $fileId);
-                $response['file_id'] = $fileId;
-            }
+            error_log('[DatabaseRestController] Token file path: ' . $tokenFile);
+            error_log('[DatabaseRestController] Token data: ' . print_r($tokenData, true));
+            
+            $jsonContent = json_encode($tokenData);
+            error_log('[DatabaseRestController] JSON content: ' . $jsonContent);
+            
+            $writeResult = file_put_contents($tokenFile, $jsonContent);
+            error_log('[DatabaseRestController] File write result: ' . ($writeResult !== false ? $writeResult . ' bytes' : 'FAILED'));
+            error_log('[DatabaseRestController] File exists after write: ' . (file_exists($tokenFile) ? 'YES' : 'NO'));
+            
+            $ajaxUrl = admin_url('admin-ajax.php?action=sray_wpc_download_export&token=' . $ajaxToken);
+            
+            set_transient('sray_wpc_export_file_' . $fileId, [
+                'path' => $result['file_path'],
+                'created_at' => time(),
+            ], HOUR_IN_SECONDS);
+            
+            // Estructura de respuesta compatible con el cliente
+            $response = [
+                'success' => true,
+                'file_url' => $ajaxUrl,  // Usar admin-ajax por defecto para máxima compatibilidad
+                'file_url_rest' => $fileUrl,  // URL REST como alternativa
+                'file_url_ajax' => $ajaxUrl,  // URL AJAX explícita
+                'data' => [
+                    'file_url' => $ajaxUrl,
+                    'file_url_rest' => $fileUrl,
+                    'file_url_ajax' => $ajaxUrl,
+                    'file_path' => basename($result['file_path']),
+                    'file_size' => $result['file_size'],
+                    'file_id' => $fileId,
+                    'ajax_token' => $ajaxToken,
+                    'tables_exported' => $result['tables_exported'],
+                    'status' => 'success',
+                ],
+                // Mantener compatibilidad con versiones anteriores
+                'file_path' => basename($result['file_path']),
+                'file_size' => $result['file_size'],
+                'file_id' => $fileId,
+                'ajax_token' => $ajaxToken,
+                'tables_exported' => $result['tables_exported'],
+                'status' => 'success',
+            ];
             
             $this->log('Database exported successfully', 'info');
             

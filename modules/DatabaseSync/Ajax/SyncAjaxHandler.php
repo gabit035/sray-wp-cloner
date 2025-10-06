@@ -66,6 +66,7 @@ class SyncAjaxHandler {
             'connection_id' => 'int',
             'direction' => 'string',
             'tables' => 'array',
+            'components' => 'array',
             'backup_first' => 'bool',
             'update_urls' => 'bool',
         ]);
@@ -74,16 +75,46 @@ class SyncAjaxHandler {
             wp_send_json_error($params->get_error_message(), 400);
         }
         
-        // Si no se especificaron tablas, obtener todas las de WordPress
+        // NUEVO: Procesar componentes si se especificaron
+        if (!empty($params['components']) && empty($params['tables'])) {
+            $componentsManager = $this->container->get('database_sync.components_manager');
+            
+            // Validar componentes
+            $validation = $componentsManager->validateComponents($params['components']);
+            if (is_wp_error($validation)) {
+                wp_send_json_error($validation->get_error_message(), 400);
+            }
+            
+            // Convertir componentes a tablas
+            $params['tables'] = $componentsManager->getTablesToSync($params['components']);
+            
+            // Obtener filtros de exportación
+            $params['export_filters'] = $componentsManager->getExportFilters($params['components']);
+            
+            // Log para debug
+            error_log('[SyncAjaxHandler] Componentes procesados: ' . count($params['tables']) . ' tablas');
+            error_log('[SyncAjaxHandler] Tablas: ' . implode(', ', $params['tables']));
+        }
+        
+        // Si no se especificaron tablas NI componentes, obtener todas las de WordPress
         if (empty($params['tables'])) {
             global $wpdb;
             $params['tables'] = $wpdb->get_col("SHOW TABLES");
+            error_log('[SyncAjaxHandler] No se especificaron tablas ni componentes, usando todas: ' . count($params['tables']));
         }
         
         // Dirección por defecto: push
         if (empty($params['direction'])) {
             $params['direction'] = 'push';
         }
+        
+        // Log información de sincronización
+        error_log(sprintf(
+            '[SyncAjaxHandler] Iniciando sync - Dirección: %s, Tablas: %d, Connection: %d',
+            $params['direction'],
+            count($params['tables']),
+            $params['connection_id']
+        ));
         
         // Ejecutar sincronización (en background)
         $result = $this->orchestrator->execute($params);
@@ -99,6 +130,8 @@ class SyncAjaxHandler {
             'message' => 'Synchronization started',
             'sync_id' => $result['sync_id'],
             'data' => $result,
+            'tables_count' => count($params['tables']),
+            'components_used' => !empty($params['components']),
         ]);
     }
     
@@ -217,6 +250,14 @@ class SyncAjaxHandler {
                 case 'array':
                     if (is_array($value)) {
                         $params[$key] = array_map('sanitize_text_field', $value);
+                    } elseif (is_string($value)) {
+                        // Si es un string, intentar decodificar JSON
+                        $decoded = json_decode(stripslashes($value), true);
+                        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                            $params[$key] = $decoded;
+                        } else {
+                            $params[$key] = [];
+                        }
                     } else {
                         $params[$key] = [];
                     }
@@ -281,16 +322,36 @@ class SyncAjaxHandler {
             wp_send_json_error('Insufficient permissions', 403);
         }
         
-        // Obtener componentes del POST
-        $components = isset($_POST['components']) ? $_POST['components'] : [];
+        // Obtener componentes del POST y decodificar JSON
+        $componentsRaw = isset($_POST['components']) ? $_POST['components'] : '';
         
-        if (empty($components)) {
+        // Log para debugging
+        error_log('[SyncAjaxHandler][GetSummary] Raw components: ' . substr($componentsRaw, 0, 200));
+        
+        if (empty($componentsRaw)) {
             wp_send_json_error('No components provided', 400);
         }
+        
+        // Decodificar JSON
+        $components = json_decode(stripslashes($componentsRaw), true);
+        
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            error_log('[SyncAjaxHandler][GetSummary] JSON decode error: ' . json_last_error_msg());
+            wp_send_json_error('Invalid JSON in components: ' . json_last_error_msg(), 400);
+        }
+        
+        if (!is_array($components)) {
+            error_log('[SyncAjaxHandler][GetSummary] Components is not an array after decode');
+            wp_send_json_error('Components must be an array', 400);
+        }
+        
+        error_log('[SyncAjaxHandler][GetSummary] Decoded components: ' . print_r(array_keys($components), true));
         
         try {
             $componentsManager = $this->container->get('database_sync.components_manager');
             $summary = $componentsManager->getSyncSummary($components);
+            
+            error_log('[SyncAjaxHandler][GetSummary] Summary generated - Tables: ' . count($summary['tables']) . ', Rows: ' . $summary['estimated_rows']);
             
             // Formatear tamaño
             $summary['estimated_size_formatted'] = size_format($summary['estimated_size']);
@@ -302,6 +363,7 @@ class SyncAjaxHandler {
             wp_send_json_success($summary);
             
         } catch (\Exception $e) {
+            error_log('[SyncAjaxHandler][GetSummary] Exception: ' . $e->getMessage());
             wp_send_json_error($e->getMessage(), 500);
         }
     }

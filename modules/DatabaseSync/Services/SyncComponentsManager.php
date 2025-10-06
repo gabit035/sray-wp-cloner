@@ -12,7 +12,17 @@
 namespace SrayWpCloner\Modules\DatabaseSync\Services;
 
 class SyncComponentsManager {
-    
+    /**
+     * Convertir componentes a lista de tablas
+     * Alias de getTablesToSync para compatibilidad
+     * 
+     * @param array $components Componentes seleccionados
+     * @return array Lista de tablas
+     */
+    public function convertComponentsToTables(array $components): array {
+        return $this->getTablesToSync($components);
+    }
+
     /**
      * Obtener configuración por defecto de componentes
      * 
@@ -418,4 +428,12 @@ class SyncComponentsManager {
         
         return $summary;
     }
+    
+    /**
+     * Convertir componentes a lista de tablas
+     * Alias de getTablesToSync para compatibilidad
+     * 
+     * @param array $components Componentes seleccionados
+     * @return array Lista de tablas
+     */
 }
